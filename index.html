@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harmonic TMVES — Ukubona</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0c0c0e;
+    --surface: #111115;
+    --border: #1e1e26;
+    --text: #d8d4cc;
+    --muted: #5a5660;
+    --accent: #c8a96e;
+
+    --T: #e05252;   /* Tensor  — red */
+    --M: #e08a42;   /* Matrix  — orange */
+    --V: #d4c94a;   /* Vector  — yellow */
+    --E: #5aad6e;   /* Eigen   — green */
+    --S: #4a7fc8;   /* Scalar  — blue */
+
+    --glow-T: rgba(224,82,82,0.18);
+    --glow-M: rgba(224,138,66,0.18);
+    --glow-V: rgba(212,201,74,0.18);
+    --glow-E: rgba(90,173,110,0.18);
+    --glow-S: rgba(74,127,200,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cormorant Garamond', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── ROYGBIV strip ── */
+  .spectrum-strip {
+    height: 3px;
+    width: 100%;
+    background: linear-gradient(90deg,
+      #e05252 0%,
+      #e08a42 20%,
+      #d4c94a 40%,
+      #5aad6e 60%,
+      #4a7fc8 80%,
+      #9b6ec8 100%
+    );
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 3.5rem 4rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--T), transparent 60%);
+    opacity: 0.4;
+  }
+
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: #ede9df;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 1.05rem;
+    color: var(--muted);
+    font-style: italic;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Main layout ── */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 4rem 6rem;
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  /* ── TMVES layer cards ── */
+  .layers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+  }
+
+  .layer-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.8rem 2rem;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .layer-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+  }
+
+  .layer-card:hover {
+    transform: translateX(3px);
+  }
+
+  .layer-card.T::before { background: var(--T); }
+  .layer-card.M::before { background: var(--M); }
+  .layer-card.V::before { background: var(--V); }
+  .layer-card.E::before { background: var(--E); }
+  .layer-card.S::before { background: var(--S); }
+
+  .layer-card.T:hover { border-color: rgba(224,82,82,0.4); background: linear-gradient(135deg, var(--surface), var(--glow-T)); }
+  .layer-card.M:hover { border-color: rgba(224,138,66,0.4); background: linear-gradient(135deg, var(--surface), var(--glow-M)); }
+  .layer-card.V:hover { border-color: rgba(212,201,74,0.4); background: linear-gradient(135deg, var(--surface), var(--glow-V)); }
+  .layer-card.E:hover { border-color: rgba(90,173,110,0.4); background: linear-gradient(135deg, var(--surface), var(--glow-E)); }
+  .layer-card.S:hover { border-color: rgba(74,127,200,0.4); background: linear-gradient(135deg, var(--surface), var(--glow-S)); }
+
+  .layer-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+    opacity: 0.7;
+  }
+
+  .layer-card.T .layer-badge { color: var(--T); }
+  .layer-card.M .layer-badge { color: var(--M); }
+  .layer-card.V .layer-badge { color: var(--V); }
+  .layer-card.E .layer-badge { color: var(--E); }
+  .layer-card.S .layer-badge { color: var(--S); }
+
+  .layer-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #ede9df;
+    margin-bottom: 0.3rem;
+  }
+
+  .layer-harmonic {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.04em;
+  }
+
+  .layer-desc {
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: #9a9498;
+  }
+
+  .layer-math {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 1rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--border);
+    letter-spacing: 0.03em;
+  }
+
+  /* Scalar card spans full width */
+  .layer-card.S {
+    grid-column: 1 / -1;
+  }
+
+  .layer-card.S .layer-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  /* ── Cadence visualizer ── */
+  .cadence-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 2rem;
+  }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .cadence-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+  }
+
+  .chord-node {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.2rem 1rem;
+    min-width: 90px;
+    position: relative;
+  }
+
+  .chord-symbol {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #ede9df;
+  }
+
+  .chord-function {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .chord-tension {
+    width: 100%;
+    height: 3px;
+    border-radius: 1px;
+  }
+
+  .chord-notes {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .flow-arrow {
+    flex-shrink: 0;
+    font-size: 1rem;
+    color: var(--border);
+    padding: 0 0.2rem;
+    align-self: center;
+    padding-bottom: 2.5rem;
+  }
+
+  /* tritone highlight */
+  .tritone-span {
+    position: absolute;
+    top: -8px; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--M);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  /* ── Guide tone table ── */
+  .guide-tone-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.6rem;
+    margin-top: 0.8rem;
+  }
+
+  .gt-cell {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.8rem;
+    text-align: center;
+  }
+
+  .gt-chord {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+
+  .gt-tones {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .gt-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.5rem;
+    color: rgba(90,173,110,0.7);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 0.3rem;
+  }
+
+  /* ── Loss landscape strip ── */
+  .landscape-strip {
+    display: flex;
+    height: 60px;
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+    margin-top: 0.8rem;
+  }
+
+  .ls-segment {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    position: relative;
+    transition: flex 0.6s ease;
+    cursor: default;
+  }
+
+  .ls-segment:hover { flex: 2; }
+
+  .ls-segment .ls-label { opacity: 0; transition: opacity 0.3s; }
+  .ls-segment:hover .ls-label { opacity: 1; }
+
+  /* ── Aphorism ── */
+  .aphorism {
+    text-align: center;
+    padding: 3rem 2rem;
+    border-top: 1px solid var(--border);
+    margin-top: 1rem;
+  }
+
+  .aphorism-text {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    color: var(--accent);
+    line-height: 1.5;
+    margin-bottom: 0.5rem;
+  }
+
+  .aphorism-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .layer-card { animation: fadeUp 0.5s ease both; }
+  .layer-card:nth-child(1) { animation-delay: 0.05s; }
+  .layer-card:nth-child(2) { animation-delay: 0.12s; }
+  .layer-card:nth-child(3) { animation-delay: 0.19s; }
+  .layer-card:nth-child(4) { animation-delay: 0.26s; }
+  .layer-card:nth-child(5) { animation-delay: 0.33s; }
+
+  .cadence-section { animation: fadeUp 0.5s 0.4s ease both; }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    header { padding: 2rem 1.5rem 1.5rem; }
+    main { padding: 2rem 1.5rem 4rem; }
+    .layers-grid { grid-template-columns: 1fr; }
+    .layer-card.S .layer-inner { grid-template-columns: 1fr; }
+    .guide-tone-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="spectrum-strip"></div>
+
+<header>
+  <div class="eyebrow">Ukubona · TMVES · Harmonic Syntax</div>
+  <h1>The Cadence as<br><em>Loss Landscape</em></h1>
+  <p class="subtitle">Tensor → Matrix → Vector → Eigenmode → Scalar, mapped onto harmonic resolution</p>
+</header>
+
+<main>
+
+  <!-- ══ LAYER CARDS ══ -->
+  <div class="layers-grid">
+
+    <!-- T -->
+    <div class="layer-card T">
+      <div class="layer-badge">T · Tensor</div>
+      <div class="layer-label">Harmonic Surface</div>
+      <div class="layer-harmonic">roots · voicings · color · register</div>
+      <div class="layer-desc">
+        The full acoustic manifold: every possible chord voicing, root position, inversion, and timbral texture.
+        The tensor holds the complete state space — including chords not yet played, overtones implicit in the
+        room's resonance, enharmonic ambiguity. It is the pre-linguistic harmonic field from which all
+        subsequent compressions are drawn.
+      </div>
+      <div class="layer-math">ℋ ⊂ ℝⁿ · n = pitches × registers × voicings × time</div>
+    </div>
+
+    <!-- M -->
+    <div class="layer-card M">
+      <div class="layer-badge">M · Matrix</div>
+      <div class="layer-label">Tritone Covariance</div>
+      <div class="layer-harmonic">instability · tension · directional pull</div>
+      <div class="layer-desc">
+        The covariance structure of the tensor, collapsed to the relationships that matter most:
+        which tones are pulling against which. The tritone (♭5 / ♯4) is the dominant eigenvalue —
+        it encodes maximal harmonic instability, the augmented fourth whose dissonance demands motion.
+        The matrix is the <em>gradient</em> of the loss landscape.
+      </div>
+      <div class="layer-math">Σ_harm · eigenvector₁ = tritone interval · |λ₁| ≫ |λ₂|</div>
+    </div>
+
+    <!-- V -->
+    <div class="layer-card V">
+      <div class="layer-badge">V · Vector</div>
+      <div class="layer-label">Guide Tones</div>
+      <div class="layer-harmonic">3rd + 7th · the irreducible two</div>
+      <div class="layer-desc">
+        From the full covariance matrix, compress to two notes. The 3rd defines chord quality
+        (major/minor, the identity of the harmony). The 7th defines tendency (dominant/major/minor 7th,
+        the direction of pull). Together they are the minimal sufficient statistic of the chord —
+        the vector that carries the gradient forward into resolution.
+      </div>
+      <div class="layer-math">v = [scale°3, scale°7] · dim = 2 · sufficient for voice-leading</div>
+    </div>
+
+    <!-- E -->
+    <div class="layer-card E">
+      <div class="layer-badge">E · Eigenmode</div>
+      <div class="layer-label">Resolution Behavior</div>
+      <div class="layer-harmonic">→ tonic · the dominant attractor</div>
+      <div class="layer-desc">
+        The dominant eigenvector of the harmonic system is the V→I resolution pattern.
+        It is the basin the system is always already falling toward. The tritone resolves inward
+        (B→C, F→E in C major); the 7th steps down; the 3rd holds or rises.
+        This is not choice — it is the geometry of the space enacting itself.
+      </div>
+      <div class="layer-math">φ₁ : V⁷ → I · tritone collapses · ‖∇L‖ → 0 at tonic</div>
+    </div>
+
+    <!-- S — full width -->
+    <div class="layer-card S">
+      <div class="layer-inner">
+        <div>
+          <div class="layer-badge">S · Scalar</div>
+          <div class="layer-label">Cadential Success</div>
+          <div class="layer-harmonic">L_cadence · did it land?</div>
+          <div class="layer-desc">
+            The scalar is the verdict: did the cadence resolve? Not merely technically —
+            did the listener's expectation (the trained harmonic prior) find its minimum?
+            A deceptive cadence (V→vi) lands at a local minimum, not the global tonic.
+            An interrupted cadence is a saddle point. Authentic perfect cadence: L = 0.
+          </div>
+          <div class="layer-math">
+            L = 0 · authentic perfect cadence (V⁷→I, root pos.)<br>
+            L = ε · half cadence (I→V, open)<br>
+            L = δ · deceptive cadence (V→vi, local min)<br>
+            L = ∞ · tritone substitution unresolved
+          </div>
+        </div>
+        <div>
+          <div class="section-title" style="margin-bottom:0.8rem;">Cadential Loss Landscape</div>
+          <div class="landscape-strip">
+            <div class="ls-segment" style="background: rgba(224,82,82,0.5); color:#fff;">
+              <span class="ls-label">Tension Peak<br>V⁷</span>
+            </div>
+            <div class="ls-segment" style="background: rgba(224,138,66,0.35); color:#fff;">
+              <span class="ls-label">Tritone<br>Pull</span>
+            </div>
+            <div class="ls-segment" style="background: rgba(212,201,74,0.25); color:#fff;">
+              <span class="ls-label">Guide Tone<br>Step</span>
+            </div>
+            <div class="ls-segment" style="background: rgba(90,173,110,0.35); color:#fff;">
+              <span class="ls-label">Resolution<br>Basin</span>
+            </div>
+            <div class="ls-segment" style="background: rgba(74,127,200,0.5); color:#fff;">
+              <span class="ls-label">Tonic<br>L=0</span>
+            </div>
+          </div>
+          <div style="font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--muted); margin-top:0.6rem; letter-spacing:0.05em;">
+            hover segments to expand · left = high loss · right = minimum
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CADENCE FLOW ══ -->
+  <div class="cadence-section">
+    <div class="section-title">ii⁷ → V⁷ → I · The Canonical Compression Path</div>
+    <div class="cadence-flow">
+
+      <div class="chord-node">
+        <div class="chord-symbol">ii⁷</div>
+        <div class="chord-function">Subdominant</div>
+        <div class="chord-tension" style="background: linear-gradient(90deg, var(--M), var(--T));"></div>
+        <div class="chord-notes">D–F–A–C<br>(in C major)</div>
+      </div>
+
+      <div class="flow-arrow">→</div>
+
+      <div class="chord-node" style="position:relative;">
+        <div class="tritone-span">◈ tritone: B↔F</div>
+        <div class="chord-symbol">V⁷</div>
+        <div class="chord-function">Dominant</div>
+        <div class="chord-tension" style="background: var(--T);"></div>
+        <div class="chord-notes">G–B–D–F<br>max tension</div>
+      </div>
+
+      <div class="flow-arrow">→</div>
+
+      <div class="chord-node">
+        <div class="chord-symbol">I</div>
+        <div class="chord-function">Tonic · L=0</div>
+        <div class="chord-tension" style="background: var(--S);"></div>
+        <div class="chord-notes">C–E–G<br>eigenmode rest</div>
+      </div>
+
+      <div style="flex:1; min-width:2rem;"></div>
+
+      <div style="font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted); align-self:center; padding:1rem; line-height:1.8; border-left: 1px solid var(--border);">
+        B → C &nbsp;&nbsp;<span style="color:var(--E);">↑ semitone</span><br>
+        F → E &nbsp;&nbsp;<span style="color:var(--E);">↓ semitone</span><br>
+        G → C &nbsp;&nbsp;<span style="color:var(--muted);">root leap</span><br>
+        D → E &nbsp;&nbsp;<span style="color:var(--muted);">step up</span><br>
+        <br>
+        <span style="color:var(--V);">tritone collapses inward</span><br>
+        <span style="color:var(--V);">guide tones resolve by step</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ GUIDE TONE TABLE ══ -->
+  <div class="cadence-section">
+    <div class="section-title">Guide Tone Vectors · Common Jazz Progressions</div>
+    <div class="guide-tone-grid">
+
+      <div class="gt-cell">
+        <div class="gt-chord">Cmaj⁷</div>
+        <div class="gt-tones">3rd: E<br>7th: B</div>
+        <div class="gt-label">stable · major</div>
+      </div>
+
+      <div class="gt-cell">
+        <div class="gt-chord">G⁷</div>
+        <div class="gt-tones">3rd: B<br>7th: F</div>
+        <div class="gt-label">tritone · pull</div>
+      </div>
+
+      <div class="gt-cell">
+        <div class="gt-chord">Dm⁷</div>
+        <div class="gt-tones">3rd: F<br>7th: C</div>
+        <div class="gt-label">pre-dominant</div>
+      </div>
+
+      <div class="gt-cell">
+        <div class="gt-chord">D♭⁷</div>
+        <div class="gt-tones">3rd: F<br>7th: C♭</div>
+        <div class="gt-label">tritone sub · same GT</div>
+      </div>
+
+    </div>
+    <div style="font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--muted); margin-top:0.9rem; line-height:1.6; letter-spacing:0.03em;">
+      Note: D♭⁷ shares guide tones F and C♭(=B) with G⁷ — the tritone substitution works precisely because
+      the Vector (guide tones) is invariant under the substitution. Same eigenmode, different tensor surface.
+    </div>
+  </div>
+
+  <!-- ══ APHORISM ══ -->
+  <div class="aphorism">
+    <div class="aphorism-text">
+      "The tritone does not resolve — it <em>falls</em>.<br>
+      The composer only decides where to place the bottom."
+    </div>
+    <div class="aphorism-sub">Ukubona · Harmonic TMVES · okubala si kulaba</div>
+  </div>
+
+</main>
+
+</body>
+</html>
